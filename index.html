@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PYPX Question Generator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdf2f2; /* Updated background color */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Align to top to prevent jumping on content load */
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            border-radius: 1rem; /* Rounded corners for the main container */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 800px;
+        }
+        .step-header {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #000000; /* Updated header color */
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 0.75rem;
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #abb5bf; /* Updated border color */
+            border-radius: 0.5rem; /* Rounded corners for input */
+            font-size: 1rem;
+            color: #000000; /* Updated text color */
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-field:focus {
+            border-color: #ec0000; /* Updated focus border color */
+            box-shadow: 0 0 0 3px rgba(236, 0, 0, 0.2); /* Updated focus shadow color */
+        }
+        .question-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); /* Responsive grid columns */
+            gap: 0.5rem;
+        }
+        .grid-button {
+            padding: 0.75rem 0.5rem;
+            border-radius: 0.5rem; /* Rounded corners for buttons */
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            border: 1px solid transparent;
+        }
+        /* Button colors based on the image and new palette */
+        .grid-button.blue {
+            background-color: #000000; /* Dark blue from new palette */
+            color: white;
+        }
+        .grid-button.blue:hover {
+            background-color: #333333; /* Darker shade for hover */
+            transform: translateY(-1px);
+        }
+        .grid-button.yellow {
+            background-color: #e6e6e6; /* Teal/Cyan from new palette */
+            color: #000000; /* Dark text for contrast */
+        }
+        .grid-button.yellow:hover {
+            background-color: #d4d4d4; /* Darker shade for hover */
+            transform: translateY(-1px);
+        }
+        .grid-button.green {
+            background-color: #ec0000; /* Bright pink from new palette */
+            color: white; /* White text for contrast */
+        }
+        .grid-button.green:hover {
+            background-color: #c00000; /* Darker shade for hover */
+            transform: translateY(-1px);
+        }
+        .grid-button.purple {
+            background-color: #abb5bf; /* Light grey/blue-grey from new palette */
+            color: #000000; /* Dark text for contrast */
+        }
+        .grid-button.purple:hover {
+            background-color: #929ca6; /* Darker shade for hover */
+            transform: translateY(-1px);
+        }
+        .grid-button.selected {
+            border-color: #ec0000; /* Highlight with pink */
+            box-shadow: 0 0 0 3px rgba(236, 0, 0, 0.4);
+            transform: translateY(-2px);
+        }
+        .generate-button {
+            background-color: #ec0000; /* Bright pink for main action button */
+            color: white;
+            padding: 0.85rem 1.5rem;
+            border-radius: 0.75rem; /* Rounded corners for generate button */
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            width: 100%;
+            margin-top: 1.5rem;
+        }
+        .generate-button:hover {
+            background-color: #c00000; /* Darker shade for hover */
+            transform: translateY(-1px);
+        }
+        .output-area {
+            background-color: #fdf2f2; /* Light background from new palette */
+            border: 1px solid #e6e6e6; /* Teal border */
+            border-radius: 0.75rem; /* Rounded corners for output */
+            padding: 1.25rem;
+            min-height: 100px;
+            color: #000000; /* Dark text from new palette */
+            font-size: 1rem;
+            line-height: 1.6;
+            white-space: pre-wrap; /* Preserve whitespace and line breaks */
+            word-wrap: break-word; /* Break long words */
+        }
+        .output-area ul {
+            list-style-type: disc;
+            margin-left: 1.25rem;
+        }
+        .output-area li {
+            margin-bottom: 0.5rem;
+        }
+        .loading-indicator {
+            display: none;
+            text-align: center;
+            margin-top: 1rem;
+            color: #000000; /* Dark text from new palette */
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #ec0000; /* Teal spinner */
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error-message {
+            color: #dc2626;
+            background-color: #fee2e2;
+            border: 1px solid #ef4444;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            margin-top: 1rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Step 1: What's Your Topic? -->
+        <div class="mb-8">
+            <h2 class="step-header">Step 1: What's Your Topic?</h2>
+            <p class="text-gray-600 mb-4">Type the main idea or topic you are curious about. This will help create your questions!</p>
+            <input type="text" id="topicInput" placeholder="E.g., Business trends, AI in L&D, Customer Service" class="input-field">
+        </div>
+
+        <!-- Step 2: Build Your Question! -->
+        <div class="mb-8">
+            <h2 class="step-header">Step 2: Build Your Question!</h2>
+            <p class="text-gray-600 mb-4">Click on any square in the matrix below to build a question about your topic. Watch how the questions change as you move around!</p>
+            <div class="question-grid" id="questionGrid">
+                <!-- Row 1 -->
+                <button class="grid-button blue" data-starter="What">What</button>
+                <button class="grid-button blue" data-starter="Where/When">Where/When</button>
+                <button class="grid-button blue" data-starter="Which">Which</button>
+                <button class="grid-button blue" data-starter="Who">Who</button>
+                <button class="grid-button blue" data-starter="Why">Why</button>
+                <button class="grid-button blue" data-starter="How">How</button>
+
+                <!-- Row 2 -->
+                <button class="grid-button blue" data-starter="What is?">What is?</button>
+                <button class="grid-button blue" data-starter="Where/When is?">Where/When is?</button>
+                <button class="grid-button blue" data-starter="Which is?">Which is?</button>
+                <button class="grid-button blue" data-starter="Who is?">Who is?</button>
+                <button class="grid-button blue" data-starter="Why is?">Why is?</button>
+                <button class="grid-button blue" data-starter="How is?">How is?</button>
+
+                <!-- Row 3 -->
+                <button class="grid-button yellow" data-starter="Why is?">Why is?</button>
+                <button class="grid-button yellow" data-starter="How is?">How is?</button>
+                <button class="grid-button yellow" data-starter="did">did</button>
+                <button class="grid-button yellow" data-starter="What did?">What did?</button>
+                <button class="grid-button yellow" data-starter="Where/When did?">Where/When did?</button>
+                <button class="grid-button yellow" data-starter="Which did?">Which did?</button>
+
+                <!-- Row 4 -->
+                <button class="grid-button yellow" data-starter="Who did?">Who did?</button>
+                <button class="grid-button yellow" data-starter="Why did?">Why did?</button>
+                <button class="grid-button yellow" data-starter="How did?">How did?</button>
+                <button class="grid-button yellow" data-starter="can">can</button>
+                <button class="grid-button yellow" data-starter="What can?">What can?</button>
+                <button class="grid-button yellow" data-starter="Where/When can?">Where/When can?</button>
+
+                <!-- Row 5 -->
+                <button class="grid-button yellow" data-starter="Which can?">Which can?</button>
+                <button class="grid-button yellow" data-starter="Who can?">Who can?</button>
+                <button class="grid-button yellow" data-starter="Why can?">Why can?</button>
+                <button class="grid-button yellow" data-starter="How can?">How can?</button>
+                <button class="grid-button purple" data-starter="would">would</button>
+                <button class="grid-button purple" data-starter="What would?">What would?</button>
+
+                <!-- Row 6 -->
+                <button class="grid-button purple" data-starter="Where/When would?">Where/When would?</button>
+                <button class="grid-button purple" data-starter="Which would?">Which would?</button>
+                <button class="grid-button purple" data-starter="Who would?">Who would?</button>
+                <button class="grid-button purple" data-starter="Why would?">Why would?</button>
+                <button class="grid-button purple" data-starter="How would?">How would?</button>
+                <button class="grid-button purple" data-starter="might">might</button>
+
+                <!-- Row 7 -->
+                <button class="grid-button green" data-starter="What might?">What might?</button>
+                <button class="grid-button green" data-starter="Where/When might?">Where/When might?</button>
+                <button class="grid-button green" data-starter="Which might?">Which might?</button>
+                <button class="grid-button green" data-starter="Who might?">Who might?</button>
+                <button class="grid-button green" data-starter="Why might?">Why might?</button>
+                <button class="grid-button green" data-starter="How might?">How might?</button>
+
+                <!-- Row 8 -->
+                <button class="grid-button blue" data-starter="will">will</button>
+                <button class="grid-button blue" data-starter="What will?">What will?</button>
+                <button class="grid-button blue" data-starter="Where/When will?">Where/When will?</button>
+                <button class="grid-button blue" data-starter="Which will?">Which will?</button>
+                <button class="grid-button blue" data-starter="Who will?">Who will?</button>
+                <button class="grid-button blue" data-starter="Why will?">Why will?</button>
+
+                <!-- Row 9 -->
+                <button class="grid-button blue" data-starter="How will?">How will?</button>
+            </div>
+            <button id="generateButton" class="generate-button">Generate Questions</button>
+        </div>
+
+        <!-- Step 3: Your Question! -->
+        <div>
+            <h2 class="step-header">Step 3: Your Question!</h2>
+            <div id="outputArea" class="output-area">
+                Click a square in the matrix to generate your question!
+            </div>
+            <div id="loadingIndicator" class="loading-indicator">
+                <span class="spinner"></span> Generating questions...
+            </div>
+            <div id="errorMessage" class="error-message"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Get references to HTML elements
+        const topicInput = document.getElementById('topicInput');
+        const questionGrid = document.getElementById('questionGrid');
+        const generateButton = document.getElementById('generateButton');
+        const outputArea = document.getElementById('outputArea');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const errorMessage = document.getElementById('errorMessage');
+
+        let selectedStarter = ''; // Stores the currently selected question starter
+
+        // Add event listeners to all question starter buttons
+        questionGrid.addEventListener('click', (event) => {
+            const clickedButton = event.target.closest('.grid-button');
+            if (clickedButton) {
+                // Remove 'selected' class from all buttons
+                document.querySelectorAll('.grid-button').forEach(btn => {
+                    btn.classList.remove('selected');
+                });
+                // Add 'selected' class to the clicked button
+                clickedButton.classList.add('selected');
+                selectedStarter = clickedButton.dataset.starter;
+                outputArea.innerHTML = `Ready to generate questions for "${topicInput.value || 'your topic'}" using "${selectedStarter}"...`;
+                errorMessage.style.display = 'none'; // Hide error message on new selection
+            }
+        });
+
+        // Event listener for the Generate Questions button
+        generateButton.addEventListener('click', async () => {
+            const topic = topicInput.value.trim();
+
+            // Validate input
+            if (!topic) {
+                showError('Please enter a topic in Step 1.');
+                return;
+            }
+            if (!selectedStarter) {
+                showError('Please select a question starter from Step 2.');
+                return;
+            }
+
+            // Clear previous output and show loading indicator
+            outputArea.innerHTML = '';
+            showLoading(true);
+            errorMessage.style.display = 'none';
+
+            try {
+                // Construct the prompt for the Gemini API, explicitly requesting Australian English
+                const prompt = `Generate three unique, distinct, and suitable research questions about "${topic}" starting with "${selectedStarter}". Ensure they are open-ended and encourage investigation. Use Australian English spelling (e.g., "analyse" not "analyze"). Format them as a numbered list.`;
+
+                // Prepare the payload for the API call
+                let chatHistory = [];
+                chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+                const payload = { contents: chatHistory };
+
+                // API key is automatically provided by the Canvas environment if empty string
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                // Make the API call
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                // Check if the response was successful
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`API error: ${response.status} ${response.statusText} - ${errorData.error.message || 'Unknown error'}`);
+                }
+
+                const result = await response.json();
+
+                // Process the API response
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    const generatedText = result.candidates[0].content.parts[0].text;
+                    // Format the output as an unordered list
+                    const questions = generatedText.split('\n').filter(q => q.trim() !== '');
+                    let formattedOutput = '<ul>';
+                    questions.forEach(q => {
+                        // Remove leading numbers/hyphens if present from the model's output
+                        const cleanQuestion = q.replace(/^\d+\.\s*|-\s*/, '').trim();
+                        if (cleanQuestion) {
+                            formattedOutput += `<li>❓ ${cleanQuestion}</li>`;
+                        }
+                    });
+                    formattedOutput += '</ul>';
+                    outputArea.innerHTML = formattedOutput;
+                } else {
+                    showError('Could not generate questions. Please try again or refine your input.');
+                    console.error('Unexpected API response structure:', result);
+                }
+            } catch (error) {
+                console.error('Error generating questions:', error);
+                showError(`Failed to generate questions: ${error.message}`);
+            } finally {
+                showLoading(false); // Hide loading indicator
+            }
+        });
+
+        // Helper function to show/hide loading indicator
+        function showLoading(show) {
+            loadingIndicator.style.display = show ? 'flex' : 'none';
+        }
+
+        // Helper function to show error message
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            outputArea.innerHTML = ''; // Clear output area on error
+        }
+
+        // Initial message in output area
+        outputArea.innerHTML = 'Click a square in the matrix to generate your question!';
+    </script>
+</body>
+</html>
+
+
